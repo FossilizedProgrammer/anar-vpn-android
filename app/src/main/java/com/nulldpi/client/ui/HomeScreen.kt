@@ -58,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,6 +98,7 @@ import com.nulldpi.client.core.AppState
 import com.nulldpi.client.core.AppState.RelayState
 import com.nulldpi.client.core.CoreRegistry
 import com.nulldpi.client.core.GithubUpdates
+import com.nulldpi.client.core.UpdateDownloader
 import com.nulldpi.client.core.DialerMode
 import com.nulldpi.client.core.Prefs
 import com.nulldpi.client.core.ServerChoice
@@ -356,40 +358,64 @@ private fun BuiltInConfigsSection() {
 @Composable
 private fun UpdateBadge(release: GithubUpdates.Release) {
     val context = LocalContext.current
+    val status = UpdateDownloader.status
+    val downloading = status as? UpdateDownloader.Status.Downloading
+    val failed = status is UpdateDownloader.Status.Failed
+    val accent = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
+    val fraction = downloading?.fraction
     Surface(
-        shape = RoundedCornerShape(50),
-        // A new release is the one thing on this screen that is not the
-        // connection state, so it uses the error colour: red draws the eye
-        // where the usual accent blends into the rest of the page.
-        color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(if (downloading == null) 50.dp else 18.dp),
+        color = accent.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
         modifier = Modifier
             .padding(bottom = 8.dp)
-            .clickable {
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.page)))
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.update_failed, Toast.LENGTH_LONG).show()
-                }
+            .clickable(enabled = downloading == null) {
+                UpdateDownloader.start(context, release)
             }
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Download,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResource(R.string.update_available, release.version),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.error
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = when {
+                        downloading != null -> stringResource(
+                            R.string.update_downloading,
+                            release.version,
+                            ((fraction ?: 0f) * 100).toInt()
+                        )
+                        failed -> stringResource(R.string.update_download_failed)
+                        else -> stringResource(R.string.update_available, release.version)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accent
+                )
+            }
+            if (downloading != null) {
+                if (fraction == null) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().height(3.dp),
+                        color = accent,
+                        strokeCap = StrokeCap.Round
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth().height(3.dp),
+                        color = accent,
+                        strokeCap = StrokeCap.Round
+                    )
+                }
+            }
         }
     }
 }
