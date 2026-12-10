@@ -126,10 +126,10 @@ class GithubUpdatesTest {
             accepted
         )
         assertEquals(
-            "https://github.com/FossilizedProgrammer/nulldpi/releases/tag/v1.10.0",
+            "https://github.com/FossilizedProgrammer/anar-vpn-android/releases/tag/v1.10.0",
             accepted.single().page
         )
-        assertTrue(GithubUpdates.REPO_PAGE.endsWith("/FossilizedProgrammer/nulldpi"))
+        assertTrue(GithubUpdates.REPO_PAGE.endsWith("/FossilizedProgrammer/anar-vpn-android"))
         assertEquals("${GithubUpdates.REPO_PAGE}/releases", GithubUpdates.RELEASES_PAGE)
     }
 

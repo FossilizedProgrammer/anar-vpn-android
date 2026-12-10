@@ -17,9 +17,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 object GithubUpdates {
     /** The project this build belongs to; About and the update check both use it. */
-    const val REPO_PAGE = "https://github.com/FossilizedProgrammer/nulldpi"
+    const val REPO_PAGE = "https://github.com/FossilizedProgrammer/anar-vpn-android"
     const val RELEASES_PAGE = "$REPO_PAGE/releases"
-    private const val API = "https://api.github.com/repos/FossilizedProgrammer/nulldpi/releases"
+    private const val API = "https://api.github.com/repos/FossilizedProgrammer/anar-vpn-android/releases"
     private val versionTag = Regex("""v?\d+\.\d+\.\d+""")
 
     private val autoChecked = AtomicBoolean(false)
