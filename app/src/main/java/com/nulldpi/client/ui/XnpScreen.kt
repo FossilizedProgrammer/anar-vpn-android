@@ -253,7 +253,7 @@ fun XnpScreen(onBack: () -> Unit) {
             SpinningGlobe(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(200.dp)
+                    .size(300.dp)
             )
         }
     }

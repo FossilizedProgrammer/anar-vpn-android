@@ -345,7 +345,7 @@ private fun BuiltInConfigsSection() {
                 SpinningGlobe(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .size(200.dp)
+                        .size(300.dp)
                 )
             }
         }
