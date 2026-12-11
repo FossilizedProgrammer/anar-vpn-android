@@ -22,8 +22,12 @@ import java.util.concurrent.atomic.AtomicInteger
  * is carried in the report so the sheet can say which of the two happened
  * instead of blaming the strategies for both.
  *
- * A candidate that opens nothing is not a candidate: the run then keeps
- * whatever the setting already said.
+ * A candidate is only worth keeping when it opens both YouTube and Facebook —
+ * the two sites this whole reshaping exists for — so [green] is stricter than
+ * "opened anything": every candidate is still measured and scored over all
+ * six targets, but the ones that only opened WhatsApp or Reddit never turn a
+ * row green on their own. A run that found no such candidate keeps whatever
+ * the setting already said.
  */
 object NullDpiTuner {
     data class Outcome(
@@ -31,8 +35,13 @@ object NullDpiTuner {
         val reached: Int,
         val total: Int,
         val millis: Long,
-        val control: Boolean
-    )
+        val control: Boolean,
+        val youtube: Boolean = false,
+        val facebook: Boolean = false
+    ) {
+        /** The verdict that matters: this shape lets YouTube and Facebook through. */
+        val opensBoth: Boolean get() = youtube && facebook
+    }
 
     /**
      * How far a run has got: [done] of [total] candidates finished, the last
@@ -42,9 +51,10 @@ object NullDpiTuner {
     data class Progress(val done: Int, val total: Int, val strategy: String)
 
     /**
-     * [green] holds every candidate that opened at least one test site, best
-     * first, and [best] is the top of that list: the chain the caller saves so
-     * the next connection starts from the suggestion instead of the default.
+     * [green] holds every candidate that opens both YouTube and Facebook,
+     * fastest first (then most of the test sites opened), and [best] is the
+     * top of that list: the chain the caller saves so the next connection
+     * starts from the suggestion instead of the default.
      */
     data class Report(
         val green: List<Outcome>,
@@ -106,7 +116,7 @@ object NullDpiTuner {
         val tried = outcomes.toList().sortedWith(
             compareByDescending<Outcome> { it.reached }.thenBy { it.millis }
         )
-        val green = tried.filter { it.reached > 0 }
+        val green = greenOf(tried)
         AppState.log(
             "nulldpi tune: control=" + (tried.any { it.control }) + " " +
                 tried.joinToString { "${it.strategy}=${it.reached}/${it.total}" }
@@ -121,21 +131,41 @@ object NullDpiTuner {
             if (!NullDpiRunner.awaitReady(port, process)) return null
             var reached = 0
             var millis = 0L
+            var youtube = false
+            var facebook = false
             NullDpiStrategies.targets.forEach { target ->
                 val took = SocksProbe.tlsHandshake(port, target.host, target.port, TARGET_TIMEOUT_MS)
                 if (took != null) {
                     reached++
                     millis += took
+                    when (target.host) {
+                        YOUTUBE_HOST -> youtube = true
+                        FACEBOOK_HOST -> facebook = true
+                    }
                 }
             }
             val control = SocksProbe.tlsHandshake(
                 port, NullDpiStrategies.control.host, NullDpiStrategies.control.port, TARGET_TIMEOUT_MS
             ) != null
-            Outcome(strategy, reached, NullDpiStrategies.targets.size, millis, control)
+            Outcome(strategy, reached, NullDpiStrategies.targets.size, millis, control, youtube, facebook)
         } finally {
             EngineProc.shutdown(process, { AppState.log("nulldpi tune: $it") }, "nulldpi")
         }
     }
+
+    /**
+     * The candidates worth keeping: opening YouTube alone, Facebook alone or
+     * one of the other test sites is not the same as opening the pair the
+     * reshaping is for, so only [Outcome.opensBoth] counts here. Fastest
+     * first, then the most test sites opened, so [Report.best] is the shape
+     * that proved itself quickest.
+     */
+    fun greenOf(tried: List<Outcome>): List<Outcome> =
+        tried.filter { it.opensBoth }
+            .sortedWith(compareBy<Outcome> { it.millis }.thenByDescending { it.reached })
+
+    private const val YOUTUBE_HOST = "www.youtube.com"
+    private const val FACEBOOK_HOST = "www.facebook.com"
 
     /**
      * Six sites, each with a real handshake on a phone link: three seconds was

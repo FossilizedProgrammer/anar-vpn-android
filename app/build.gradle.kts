@@ -11,8 +11,8 @@ android {
         applicationId = "com.anar.vpn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.0.4"
+        versionCode = 21
+        versionName = "1.0.5"
     }
 
     // A fixed key kept in the repo. Every build, local or CI, signs with the

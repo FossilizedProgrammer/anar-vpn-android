@@ -216,6 +216,10 @@ private fun BuiltInConfigsSection() {
     var busy by remember { mutableStateOf(false) }
     fun refresh() {
         if (busy) return
+        if (Prefs.connectionMode == ConnectionMode.NULLDPI_ONLY) {
+            Toast.makeText(context, Texts.configsNeedXrayMode, Toast.LENGTH_LONG).show()
+            return
+        }
         // Nothing to fetch without a saved subscription: the list tests
         // whatever the user has added in the XNP screen.
         if (xnpState.subscriptions.isEmpty()) {
@@ -236,7 +240,7 @@ private fun BuiltInConfigsSection() {
                         received = loaded.configs.size
                         // Test the fetched configs: ping -> delay -> speed -> targets,
                         // keeping only the usable ones, sorted by speed afterwards.
-                        XnpRunner.run(context, listOf("test"), 600_000L)
+                        XnpRunner.run(context, XnpRunner.testArgs(), 600_000L)
                     }
                 }
                 val newState = XnpStateLoader.load(context)

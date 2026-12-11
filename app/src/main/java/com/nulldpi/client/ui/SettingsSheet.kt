@@ -491,6 +491,14 @@ fun SettingsSheet(
                                                 "${it.strategy} (${it.reached}/${it.total})"
                                             }
                                         )
+                                    } else if (report.tried.any { it.reached > 0 }) {
+                                        strategyStatus = Texts.nullDpiStrategyNoBothSites(
+                                            NullDpiStrategies.label(report.baseline)
+                                        )
+                                        Logs.add(
+                                            "nulldpi",
+                                            "no strategy opened both YouTube and Facebook"
+                                        )
                                     } else if (report.controlOpened) {
                                         strategyStatus = Texts.nullDpiStrategyBlockedAddresses(
                                             NullDpiStrategies.label(report.baseline)

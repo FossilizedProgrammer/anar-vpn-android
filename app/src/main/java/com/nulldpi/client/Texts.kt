@@ -140,6 +140,14 @@ object Texts {
         )
     val xnpBinaryMissing: String
         get() = p("libxnp.so not found", "libxnp.so پیدا نشد", "libxnp.so не найден", "libxnp.so no encontrado")
+    val configsNeedXrayMode: String
+        get() = p(
+            "Fetching and testing configs uses Xray. First switch the connection mode to Xray only or Nulldpi + Xray.",
+            "دریافت و تست کانفیگ با ایکس‌ری انجام می‌شود؛ اول حالت اتصال را ایکس‌ری یا nulldpi + ایکس‌ری کنید.",
+            "Загрузка и проверка конфигов выполняется через Xray. Сначала переключите режим подключения на только Xray или Nulldpi + Xray.",
+            "La descarga y prueba de configuraciones usa Xray. Primero cambia el modo de conexión a solo Xray o Nulldpi + Xray.",
+            "配置下载与测试通过 Xray 进行。请先将连接模式设为仅 Xray 或 Nulldpi + Xray。"
+        )
     val auto: String
         get() = p("Auto", "خودکار", "Авто", "Auto")
 
@@ -164,7 +172,7 @@ object Texts {
         get() = p("Connection mode", "حالت اتصال", "Режим подключения", "Modo de conexión", "连接模式")
 
     fun connectionModeLabel(mode: ConnectionMode): String = when (mode) {
-        ConnectionMode.DEFAULT -> p("Default", "پیش‌فرض", "По умолчанию", "Predeterminado", "默认")
+        ConnectionMode.DEFAULT -> p("Nulldpi + Xray", "nulldpi + ایکس‌ری", "Nulldpi + Xray", "Nulldpi + Xray", "Nulldpi + Xray")
         ConnectionMode.NULLDPI_ONLY -> p("Nulldpi only", "فقط nulldpi", "Только Nulldpi", "Solo Nulldpi", "仅 Nulldpi")
         ConnectionMode.XRAY_ONLY -> p("Xray only", "فقط ایکس‌ری", "Только Xray", "Solo Xray", "仅 Xray")
     }
@@ -854,11 +862,11 @@ object Texts {
         )
     val nullDpiStrategyHint: String
         get() = p(
-            "How the core reshapes the opening handshake. The test tries each shape against sites this link filters by name and marks every one that gets through; you then pick one of the working shapes. Until then oob:+sni is used.",
-            "نحوهٔ تغییر دست‌دادن آغازین توسط هسته. تست هر شکل را روی سایت‌هایی امتحان می‌کند که این لینک با نام فیلترشان می‌کند و هر شکلی که رد شود را سبز می‌کند؛ بعد خودتان یکی از شکل‌های کارآمد را انتخاب می‌کنید. تا آن موقع oob:+sni استفاده می‌شود.",
-            "Как ядро изменяет первое рукопожатие. Тест пробует каждый вариант на сайтах, которые этот канал фильтрует по имени, и отмечает все прошедшие; затем вы выбираете один из рабочих вариантов. До этого используется oob:+sni.",
-            "Cómo el núcleo reconfigura el handshake inicial. La prueba ensaya cada variante con sitios que este enlace filtra por nombre y marca todas las que pasan; luego eliges una de las que funcionan. Hasta entonces se usa oob:+sni.",
-            "核心如何打散初始握手。测试会用每个策略访问此链路按名称过滤的网站，并标记所有能通过的策略；之后由你从可用的策略中选择一个。在此之前使用 oob:+sni。"
+            "How the core reshapes the opening handshake. The test tries each shape against sites this link filters by name; only shapes that open both YouTube and Facebook count as working, and you then pick one of them. Until then oob:+sni is used.",
+            "نحوهٔ تغییر دست‌دادن آغازین توسط هسته. تست هر شکل را روی سایت‌هایی امتحان می‌کند که این لینک با نام فیلترشان می‌کند؛ فقط شکل‌هایی که هر دو یوتیوب و فیسبوک را باز کنند کارآمد حساب می‌شوند و بعد خودتان یکی را انتخاب می‌کنید. تا آن موقع oob:+sni استفاده می‌شود.",
+            "Как ядро изменяет первое рукопожатие. Тест пробует каждый вариант на сайтах, которые этот канал фильтрует по имени; рабочими считаются только варианты, открывающие и YouTube, и Facebook, затем вы выбираете один из них. До этого используется oob:+sni.",
+            "Cómo el núcleo reconfigura el handshake inicial. La prueba ensaya cada variante con sitios que este enlace filtra por nombre; solo cuentan las variantes que abren YouTube y Facebook a la vez, y eliges una de ellas. Hasta entonces se usa oob:+sni.",
+            "核心如何打散初始握手。测试会用每个策略访问此链路按名称过滤的网站；只有同时打开 YouTube 和 Facebook 的策略才算可用，之后由你从中选择一个。在此之前使用 oob:+sni。"
         )
 
     fun nullDpiStrategyDefault(label: String): String = p(
@@ -898,11 +906,11 @@ object Texts {
 
     /** Shown after a test that found more than one working shape. */
     fun nullDpiStrategyGreen(labels: String): String = p(
-        "These strategies work on this network: $labels. Pick one — the app remembers the one you pick.",
-        "این استراتژی‌ها روی این شبکه کار می‌کنند: $labels. یکی را انتخاب کنید — برنامه همان را به خاطر می‌سپارد.",
-        "В этой сети работают: $labels. Выберите одну — приложение запомнит выбранную.",
-        "Funcionan en esta red: $labels. Elige una: la app recordará la que elijas.",
-        "在此网络可用：$labels。请选择其中一项——应用会记住你的选择。"
+        "These strategies open both YouTube and Facebook on this network: $labels. Pick one — the app remembers the one you pick.",
+        "این استراتژی‌ها هر دو یوتیوب و فیسبوک را روی این شبکه باز می‌کنند: $labels. یکی را انتخاب کنید — برنامه همان را به خاطر می‌سپارد.",
+        "Эти стратегии открывают и YouTube, и Facebook в этой сети: $labels. Выберите одну — приложение запомнит выбранную.",
+        "Estas variantes abren YouTube y Facebook en esta red: $labels. Elige una: la app recordará la que elijas.",
+        "以下策略可同时打开 YouTube 和 Facebook：$labels。请选择其中一项——应用会记住你的选择。"
     )
 
     fun nullDpiStrategyScore(label: String, reached: Int, total: Int): String = p(
@@ -911,6 +919,14 @@ object Texts {
         "$label — $reached/$total",
         "$label — $reached/$total",
         "$label — $reached/$total"
+    )
+
+    fun nullDpiStrategyNoBothSites(label: String): String = p(
+        "Some test sites opened, but no strategy opened both YouTube and Facebook; kept $label.",
+        "بعضی سایت‌های تست باز شدند، اما هیچ استراتژی‌ای هر دو یوتیوب و فیسبوک را باز نکرد؛ $label حفظ شد.",
+        "Некоторые тестовые сайты открылись, но ни одна стратегия не открыла и YouTube, и Facebook; оставлена $label.",
+        "Se abrieron algunos sitios de prueba, pero ninguna variante abrió YouTube y Facebook a la vez; se mantiene $label.",
+        "部分测试网站可打开，但没有策略能同时打开 YouTube 和 Facebook；保留 $label。"
     )
 
     fun nullDpiStrategyNothing(label: String): String = p(

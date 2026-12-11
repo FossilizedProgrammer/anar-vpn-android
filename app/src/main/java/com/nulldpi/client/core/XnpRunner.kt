@@ -21,6 +21,24 @@ object XnpRunner {
         return File(dir, "good.txt")
     }
 
+    /**
+     * The `xnp test` arguments for the connection mode the user picked on
+     * the home screen, so fetching the configs there is judged by the same
+     * hops the connection itself will use: Xray-only tests run with no
+     * NullDPI hop, Nulldpi + Xray tests run through the chosen strategy.
+     * In Nulldpi-only mode there is nothing to test with Xray, and the
+     * callers block the fetch/test before they ever get here.
+     */
+    fun testArgs(): List<String> = when (Prefs.connectionMode) {
+        ConnectionMode.XRAY_ONLY -> listOf("test", "--no-nulldpi")
+        ConnectionMode.NULLDPI_ONLY -> listOf("test", "--no-nulldpi")
+        ConnectionMode.DEFAULT -> listOf(
+            "test",
+            "--strategy",
+            NullDpiStrategies.effective(Prefs.nullDpiStrategy)
+        )
+    }
+
     fun run(
         context: Context,
         args: List<String>,

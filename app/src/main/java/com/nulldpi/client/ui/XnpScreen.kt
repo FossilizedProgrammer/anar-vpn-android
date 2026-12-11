@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.nulldpi.client.Texts
 import com.nulldpi.client.core.XnpRunner
 import com.nulldpi.client.core.XnpState
+import com.nulldpi.client.core.ConnectionMode
 import com.nulldpi.client.core.Prefs
 import com.nulldpi.client.core.XnpStateLoader
 import java.io.File
@@ -185,13 +186,17 @@ fun XnpScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(enabled = !busy && state.subscriptions.isNotEmpty(), onClick = {
+                if (Prefs.connectionMode == ConnectionMode.NULLDPI_ONLY) {
+                    Toast.makeText(context, Texts.configsNeedXrayMode, Toast.LENGTH_LONG).show()
+                    return@Button
+                }
                 // 1) re-fetch the saved subscriptions (duplicates merged by key),
                 // 2) test: no ping -> zero delay -> zero speed are dropped,
                 // 3) keep only usable ones, sorted by speed.
                 runCmds(
                     listOf(
                         listOf("subs", "fetch"),
-                        listOf("test")
+                        XnpRunner.testArgs()
                     ),
                     timeoutMs = 600_000L,
                     globe = true,

@@ -27,10 +27,10 @@ enum class DialerMode {
 }
 
 /**
- * Which hops run on the home-screen Connect button. DEFAULT is the shipped
- * behaviour: NullDPI first, Xray over it. NULLDPI_ONLY reshapes the traffic
+ * Which hops run on the home-screen Connect button. DEFAULT (shown as
+ * "Nulldpi + Xray") is NullDPI first, Xray over it. NULLDPI_ONLY reshapes the traffic
  * on its own and never touches Xray or the saved configs. XRAY_ONLY dials
- * Xray with no NullDPI hop in front of it.
+ * Xray with no NullDPI hop in front of it, and is the default now.
  */
 enum class ConnectionMode {
     DEFAULT,
@@ -61,6 +61,7 @@ object Prefs {
     private     const val KEY_NULLDPI_WORKING = "null_dpi_working"
     const val KEY_XNP_SELECTED_CONFIG = "xnp_selected_config"
     private const val KEY_CONNECTION_MODE = "connection_mode"
+    private const val KEY_CONNECTION_MODE_XRAY_DEFAULT_MIGRATED = "connection_mode_xray_default_migrated"
 
     const val LOOPBACK = "127.0.0.1"
     const val DEFAULT_SOCKS_PORT = 1080
@@ -258,13 +259,38 @@ object Prefs {
         }
 
     /**
-     * The hop combination picked on the home screen. DEFAULT for installs that
-     * predate the picker, so an upgrade keeps the behaviour it always had.
+     * The hop combination picked on the home screen. Xray-only is the
+     * default now: a fresh install lands on it, and the one-time migration
+     * below moves an install still sitting on the old implicit default
+     * (stored DEFAULT) onto Xray-only too — but only once, so picking
+     * Nulldpi + Xray by hand afterwards sticks instead of flipping back.
+     * Installs that already picked a mode by hand keep it.
      */
     var connectionMode: ConnectionMode
-        get() = runCatching {
-            ConnectionMode.valueOf(prefs().getString(KEY_CONNECTION_MODE, null).orEmpty())
-        }.getOrDefault(ConnectionMode.DEFAULT)
+        get() {
+            val stored = prefs().getString(KEY_CONNECTION_MODE, null)
+            if (stored == null) {
+                // Fresh install: land on Xray-only and remember that, so a
+                // later explicit pick of Nulldpi + Xray is never overridden.
+                prefs().edit()
+                    .putString(KEY_CONNECTION_MODE, ConnectionMode.XRAY_ONLY.name)
+                    .putBoolean(KEY_CONNECTION_MODE_XRAY_DEFAULT_MIGRATED, true)
+                    .apply()
+                return ConnectionMode.XRAY_ONLY
+            }
+            val parsed = runCatching { ConnectionMode.valueOf(stored) }
+                .getOrDefault(ConnectionMode.DEFAULT)
+            if (!prefs().getBoolean(KEY_CONNECTION_MODE_XRAY_DEFAULT_MIGRATED, false)
+                && parsed == ConnectionMode.DEFAULT
+            ) {
+                prefs().edit()
+                    .putString(KEY_CONNECTION_MODE, ConnectionMode.XRAY_ONLY.name)
+                    .putBoolean(KEY_CONNECTION_MODE_XRAY_DEFAULT_MIGRATED, true)
+                    .apply()
+                return ConnectionMode.XRAY_ONLY
+            }
+            return parsed
+        }
         set(value) {
             prefs().edit().putString(KEY_CONNECTION_MODE, value.name).apply()
         }
