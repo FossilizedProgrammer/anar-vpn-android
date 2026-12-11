@@ -65,6 +65,14 @@ data class XnpState(
 }
 
 object XnpStateLoader {
+    /**
+     * The app's built-in feed, kept in the Go core (AppSubscriptionURL).
+     * It is fetched on every refresh but must never show up as one of the
+     * user's own subscriptions in the list.
+     */
+    const val APP_SUBSCRIPTION_URL =
+        "https://raw.githubusercontent.com/FossilizedProgrammer/anar-vpn/refs/heads/main/good.txt"
+
     fun load(context: Context): XnpState {
         val file = XnpRunner.stateFile(context)
         if (!file.exists()) return XnpState()
@@ -123,8 +131,12 @@ object XnpStateLoader {
             if (subArr != null) {
                 for (i in 0 until subArr.length()) {
                     val o = subArr.getJSONObject(i)
+                    val url = o.optString("url")
+                    // Hide the built-in feed: it is internal plumbing, not a
+                    // subscription the user added.
+                    if (url.equals(APP_SUBSCRIPTION_URL, ignoreCase = true)) continue
                     subs += XnpSubscription(
-                        url = o.optString("url"),
+                        url = url,
                         count = o.optInt("count"),
                         error = o.optString("error", "")
                     )

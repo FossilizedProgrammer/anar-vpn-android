@@ -185,7 +185,7 @@ fun XnpScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(enabled = !busy && state.subscriptions.isNotEmpty(), onClick = {
+            Button(enabled = !busy, onClick = {
                 if (Prefs.connectionMode == ConnectionMode.NULLDPI_ONLY) {
                     Toast.makeText(context, Texts.configsNeedXrayMode, Toast.LENGTH_LONG).show()
                     return@Button

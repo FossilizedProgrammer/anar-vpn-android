@@ -220,12 +220,9 @@ private fun BuiltInConfigsSection() {
             Toast.makeText(context, Texts.configsNeedXrayMode, Toast.LENGTH_LONG).show()
             return
         }
-        // Nothing to fetch without a saved subscription: the list tests
-        // whatever the user has added in the XNP screen.
-        if (xnpState.subscriptions.isEmpty()) {
-            Toast.makeText(context, Texts.xnpNoOutput, Toast.LENGTH_LONG).show()
-            return
-        }
+        // The built-in feed is fetched even when the user has added no
+        // subscription of their own, so a fresh install still gets configs
+        // instead of stopping here with a misleading "no output yet".
         busy = true
         scope.launch {
             try {
