@@ -133,6 +133,7 @@
     <string name="update_available">新版本 %1$s 已发布。</string>
     <string name="update_downloading">正在下载版本 %1$s — %2$d%%</string>
     <string name="update_download_failed">无法下载更新。点按重试。</string>
+    <string name="update_ready">版本 %1$s 已下载 — 点按安装。</string>
     <string name="update_get">打开发布页面</string>
     <string name="update_failed">无法连接 GitHub。请重试；如网络需要，请开启隧道。</string>
 </resources>

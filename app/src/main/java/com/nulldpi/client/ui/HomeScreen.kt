@@ -375,6 +375,7 @@ private fun UpdateBadge(release: GithubUpdates.Release) {
     val context = LocalContext.current
     val status = UpdateDownloader.status
     val downloading = status as? UpdateDownloader.Status.Downloading
+    val ready = status is UpdateDownloader.Status.Ready
     val failed = status is UpdateDownloader.Status.Failed
     val accent = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
     val fraction = downloading?.fraction
@@ -385,7 +386,10 @@ private fun UpdateBadge(release: GithubUpdates.Release) {
         modifier = Modifier
             .padding(bottom = 8.dp)
             .clickable(enabled = downloading == null) {
-                UpdateDownloader.start(context, release)
+                // Ready: the APK is already downloaded, the tap runs the
+                // installer (or asks for its permission) — no new download.
+                if (ready) UpdateDownloader.installReady(context)
+                else UpdateDownloader.start(context, release)
             }
     ) {
         Column(
@@ -408,6 +412,7 @@ private fun UpdateBadge(release: GithubUpdates.Release) {
                             ((fraction ?: 0f) * 100).toInt()
                         )
                         failed -> stringResource(R.string.update_download_failed)
+                        ready -> stringResource(R.string.update_ready, release.version)
                         else -> stringResource(R.string.update_available, release.version)
                     },
                     style = MaterialTheme.typography.labelSmall,

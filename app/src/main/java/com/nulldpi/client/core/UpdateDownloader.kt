@@ -2,7 +2,9 @@ package com.nulldpi.client.core
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +27,9 @@ object UpdateDownloader {
             val fraction: Float?
                 get() = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else null
         }
+
+        /** Downloaded and waiting: the installer has not run (yet). */
+        data class Ready(val file: File) : Status
 
         data object Failed : Status
     }
@@ -55,8 +60,13 @@ object UpdateDownloader {
                 return@launch
             }
             withContext(Dispatchers.Main) {
-                status = Status.Idle
-                if (!install(app, file)) status = Status.Failed
+                // Keep the downloaded APK reachable instead of falling back to
+                // Idle: hand it to the installer now when the app may install,
+                // otherwise ask for that permission and leave the badge on
+                // "downloaded — tap to install" so the tap retries the install,
+                // not the download.
+                status = Status.Ready(file)
+                offerInstall(app, file)
             }
         }
     }
@@ -104,6 +114,53 @@ object UpdateDownloader {
         if (!file.delete() && file.exists()) throw IOException("Could not replace ${file.name}")
         if (!part.renameTo(file)) throw IOException("Could not keep ${file.name}")
         return file
+    }
+
+    /**
+     * Retries the install step for the APK already on disk (the badge's tap in
+     * the Ready state). No download happens here: a missing install permission
+     * reopens its settings page, a vanished file drops back to Idle so the next
+     * tap downloads again.
+     */
+    fun installReady(context: Context) {
+        val ready = status as? Status.Ready ?: return
+        val app = context.applicationContext
+        if (!ready.file.exists()) {
+            status = Status.Idle
+            return
+        }
+        offerInstall(app, ready.file)
+    }
+
+    /**
+     * Hands [file] to the system installer when allowed (clearing Ready), asks
+     * for the unknown-sources permission when not, and stays Ready on failure
+     * so the badge can offer the install again instead of a fresh download.
+     */
+    private fun offerInstall(context: Context, file: File) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            openInstallSettings(context)
+            return
+        }
+        if (install(context, file)) {
+            status = Status.Idle
+        } else {
+            AppState.log("update installer did not open; badge stays on tap-to-install")
+        }
+    }
+
+    private fun openInstallSettings(context: Context) {
+        try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (failure: Exception) {
+            AppState.log(
+                "update install settings did not open: ${failure.message ?: failure.javaClass.simpleName}"
+            )
+        }
     }
 
     private suspend fun publish(next: Status) {

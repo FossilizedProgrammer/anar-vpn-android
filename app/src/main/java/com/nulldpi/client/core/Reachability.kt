@@ -51,10 +51,22 @@ object Reachability {
         "example.com" to "example.com"
     )
 
-    /** The sites this core is asked for; only Opera's own exit filters any. */
+    /**
+     * The sites this core is asked for; only Opera's own exit filters any.
+     *
+     * The connection mode decides which process actually runs, so it is
+     * checked before the saved config: in Nulldpi-only the config is ignored
+     * even when one is still picked, and the core is asked for a site reached
+     * by address — asking it for YouTube/Facebook would fail for the right
+     * reason and report a working core as dead. Only the Xray paths (a config
+     * picked under the default or the Xray-only mode) go through an exit that
+     * can be asked for the blocked sites themselves.
+     */
     private fun targetsFor(coreId: String?): List<Pair<String, String>> = when (coreId) {
         "opera" -> OPERA_TARGETS
-        "nulldpi" -> if (Prefs.xnpSelectedConfigKey.isNotBlank()) TARGETS else NULLDPI_TARGETS
+        "nulldpi" -> if (Prefs.connectionMode == ConnectionMode.NULLDPI_ONLY ||
+            Prefs.xnpSelectedConfigKey.isBlank()
+        ) NULLDPI_TARGETS else TARGETS
         else -> TARGETS
     }
 
