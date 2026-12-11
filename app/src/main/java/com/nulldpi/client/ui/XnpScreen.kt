@@ -66,7 +66,6 @@ fun XnpScreen(onBack: () -> Unit) {
     var state by remember { mutableStateOf(XnpStateLoader.load(context)) }
     var subUrl by remember { mutableStateOf("") }
     var configUrl by remember { mutableStateOf("") }
-    val refreshUrl = "https://raw.githubusercontent.com/FossilizedProgrammer/anar-vpn/refs/heads/main/good.txt"
     var busy by remember { mutableStateOf(false) }
     var showGlobe by remember { mutableStateOf(false) }
     var progressDone by remember { mutableIntStateOf(0) }
@@ -185,13 +184,12 @@ fun XnpScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(enabled = !busy, onClick = {
-                // 1) re-fetch the subscriptions (duplicates are merged by key),
+            Button(enabled = !busy && state.subscriptions.isNotEmpty(), onClick = {
+                // 1) re-fetch the saved subscriptions (duplicates merged by key),
                 // 2) test: no ping -> zero delay -> zero speed are dropped,
                 // 3) keep only usable ones, sorted by speed.
                 runCmds(
                     listOf(
-                        listOf("subs", "add", refreshUrl),
                         listOf("subs", "fetch"),
                         listOf("test")
                     ),
@@ -200,12 +198,10 @@ fun XnpScreen(onBack: () -> Unit) {
                     report = true
                 )
             }) { Text(Texts.xnpTestConfigs) }
-            Button(enabled = !busy, onClick = { runCmd(listOf("test", "--good")) }) { Text(Texts.xnpRetestUsable) }
         }
-        val visibleSubs = state.subscriptions.filter { it.url != refreshUrl }
-        if (visibleSubs.isNotEmpty()) {
+        if (state.subscriptions.isNotEmpty()) {
             Text(Texts.xnpSavedSubscriptions, style = MaterialTheme.typography.labelMedium)
-            visibleSubs.forEach { s ->
+            state.subscriptions.forEach { s ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

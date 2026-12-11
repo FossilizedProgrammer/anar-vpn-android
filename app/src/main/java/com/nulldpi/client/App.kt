@@ -18,7 +18,6 @@ class App : Application() {
         LogRetention.sweep(filesDir)
         CaBundle.prepare(this)
         Prefs.init(this)
-        com.nulldpi.client.core.XnpRunner.ensureBundledState(this)
         CoreRegistry.register(NullDpiCore())
         CoreRegistry.all().forEach { core ->
             runCatching { core.init(this) }

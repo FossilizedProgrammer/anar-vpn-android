@@ -86,7 +86,14 @@ class NullDpiCore : VpnCore {
      */
     override fun connect(): String? {
         val selectedKey = Prefs.xnpSelectedConfigKey
-        if (selectedKey.isBlank()) {
+        val mode = Prefs.connectionMode
+        // Xray-only has no NullDPI hop to fall back on, so it needs a config.
+        if (mode == ConnectionMode.XRAY_ONLY && selectedKey.isBlank()) {
+            return Texts.noConfigSelected
+        }
+        // Nulldpi-only (or no config picked under the default mode) runs nulldpi
+        // on its own as the engine; Xray and the saved configs sit this one out.
+        if (mode == ConnectionMode.NULLDPI_ONLY || selectedKey.isBlank()) {
             if (!binary.exists()) return Texts.engineMissing
             workDir.mkdirs()
             stopping = false
@@ -114,16 +121,22 @@ class NullDpiCore : VpnCore {
         val tmp = File(wd, "tmp").apply { mkdirs() }
         val nativeDir = appContext.applicationInfo.nativeLibraryDir
         val strategy = Prefs.nullDpiStrategy.ifBlank { "none" }
-        val pb = ProcessBuilder(
-            listOf(
-                bin.absolutePath,
-                "use",
-                "--key", selectedKey,
-                "--strategy", strategy,
-                "--socks-port", Prefs.socksPort.toString(),
-                "--http-port", Prefs.httpPort.toString()
-            )
-        ).directory(wd).apply {
+        val args = mutableListOf(
+            bin.absolutePath,
+            "use",
+            "--key", selectedKey,
+        )
+        if (mode == ConnectionMode.XRAY_ONLY) {
+            // No NullDPI hop in front of Xray in this mode.
+            args += "--no-nulldpi"
+        } else {
+            args += listOf("--strategy", strategy)
+        }
+        args += listOf(
+            "--socks-port", Prefs.socksPort.toString(),
+            "--http-port", Prefs.httpPort.toString()
+        )
+        val pb = ProcessBuilder(args).directory(wd).apply {
             environment()["HOME"] = wd.absolutePath
             environment()["XDG_CONFIG_HOME"] = cfg.absolutePath
             environment()["XDG_STATE_HOME"] = stateDir.absolutePath

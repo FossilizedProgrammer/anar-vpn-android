@@ -96,6 +96,7 @@ import com.nulldpi.client.R
 import com.nulldpi.client.Texts
 import com.nulldpi.client.core.AppState
 import com.nulldpi.client.core.AppState.RelayState
+import com.nulldpi.client.core.ConnectionMode
 import com.nulldpi.client.core.CoreRegistry
 import com.nulldpi.client.core.GithubUpdates
 import com.nulldpi.client.core.UpdateDownloader
@@ -191,7 +192,9 @@ fun HomeScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+            ConnectionModePicker(enabled = phase == Phase.Off || phase == Phase.Error)
+            Spacer(Modifier.height(12.dp))
             BuiltInConfigsSection()
             Text(
                 text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
@@ -211,10 +214,14 @@ private fun BuiltInConfigsSection() {
     var xnpState by remember { mutableStateOf(XnpStateLoader.load(context)) }
     var selectedKey by remember { mutableStateOf<String?>(Prefs.xnpSelectedConfigKey.ifBlank { null }) }
     var busy by remember { mutableStateOf(false) }
-    val refreshUrl = "https://raw.githubusercontent.com/FossilizedProgrammer/anar-vpn/refs/heads/main/good.txt"
-
     fun refresh() {
         if (busy) return
+        // Nothing to fetch without a saved subscription: the list tests
+        // whatever the user has added in the XNP screen.
+        if (xnpState.subscriptions.isEmpty()) {
+            Toast.makeText(context, Texts.xnpNoOutput, Toast.LENGTH_LONG).show()
+            return
+        }
         busy = true
         scope.launch {
             try {
@@ -224,12 +231,9 @@ private fun BuiltInConfigsSection() {
                 var received = 0
                 val fetched = withContext(Dispatchers.IO) {
                     runCatching {
-                        java.net.URL(refreshUrl).openStream().use { input ->
-                            XnpRunner.goodFile(context).outputStream().use { out -> input.copyTo(out) }
-                        }
-                        XnpRunner.run(context, listOf("subs", "fetch", refreshUrl))
+                        XnpRunner.run(context, listOf("subs", "fetch"))
                         val loaded = XnpStateLoader.load(context)
-                        received = loaded.configs.count { it.source == refreshUrl }
+                        received = loaded.configs.size
                         // Test the fetched configs: ping -> delay -> speed -> targets,
                         // keeping only the usable ones, sorted by speed afterwards.
                         XnpRunner.run(context, listOf("test"), 600_000L)
@@ -284,7 +288,7 @@ private fun BuiltInConfigsSection() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(190.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -300,11 +304,22 @@ private fun BuiltInConfigsSection() {
                     )
                 }
                 xnpState.goodConfigs.forEachIndexed { i, c ->
+            // Speed colouring: fast configs (fixed threshold, see XnpConfig.fast)
+            // read in a clear green, slow ones stay muted. The selected row keeps
+            // the theme's primary colour so the pick is visible at a glance.
+            val selected = selectedKey == c.key
+            val speedColor = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else if (c.fast) {
+                Color(0xFF2E9E4F)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (selectedKey == c.key) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                     .clickable(enabled = !busy) {
                         selectedKey = c.key
                         Prefs.xnpSelectedConfigKey = c.key
@@ -315,8 +330,8 @@ private fun BuiltInConfigsSection() {
                 Text(
                     text = "${i + 1}. ${c.protocol} ${c.server}:${c.port}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (selectedKey == c.key) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = if (selectedKey == c.key) FontWeight.Bold else FontWeight.Normal,
+                    color = speedColor,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.weight(1f).padding(start = 12.dp)
                 )
                 IconButton(enabled = !busy, onClick = {
@@ -483,6 +498,95 @@ private fun BrandMark() {
         contentScale = ContentScale.Fit,
         modifier = Modifier.size(64.dp)
     )
+}
+
+/**
+ * The three hop combinations on the home screen. Picking Nulldpi-only first
+ * explains its reach in a dialog and only applies on confirmation, so an
+ * accidental tap never lands the user in the narrow mode.
+ */
+@Composable
+private fun ConnectionModePicker(enabled: Boolean) {
+    var mode by remember { mutableStateOf(Prefs.connectionMode) }
+    var showWarning by remember { mutableStateOf(false) }
+
+    fun apply(next: ConnectionMode) {
+        mode = next
+        Prefs.connectionMode = next
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = Texts.connectionModeTitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ConnectionMode.entries.forEach { entry ->
+                val selected = entry == mode
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                            else Color.Transparent
+                        )
+                        .clickable(enabled = enabled) {
+                            if (entry == ConnectionMode.NULLDPI_ONLY && mode != entry) {
+                                showWarning = true
+                            } else {
+                                apply(entry)
+                            }
+                        }
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = Texts.connectionModeLabel(entry),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center,
+                        maxLines = 2
+                    )
+                }
+            }
+        }
+    }
+
+    if (showWarning) {
+        AlertDialog(
+            onDismissRequest = { showWarning = false },
+            title = { Text(Texts.nullDpiOnlyWarningTitle) },
+            text = { Text(Texts.nullDpiOnlyWarningBody) },
+            confirmButton = {
+                TextButton(onClick = {
+                    apply(ConnectionMode.NULLDPI_ONLY)
+                    showWarning = false
+                }) { Text(Texts.ok) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWarning = false }) { Text(Texts.cancel) }
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

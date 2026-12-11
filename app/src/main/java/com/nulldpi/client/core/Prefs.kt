@@ -26,6 +26,18 @@ enum class DialerMode {
     NULLDPI
 }
 
+/**
+ * Which hops run on the home-screen Connect button. DEFAULT is the shipped
+ * behaviour: NullDPI first, Xray over it. NULLDPI_ONLY reshapes the traffic
+ * on its own and never touches Xray or the saved configs. XRAY_ONLY dials
+ * Xray with no NullDPI hop in front of it.
+ */
+enum class ConnectionMode {
+    DEFAULT,
+    NULLDPI_ONLY,
+    XRAY_ONLY
+}
+
 /** Only Persian is laid out right to left; the rest share the LTR layout. */
 val AppLanguage.rtl: Boolean get() = this == AppLanguage.FA
 
@@ -48,6 +60,7 @@ object Prefs {
     private const val KEY_NULLDPI_STRATEGY = "null_dpi_strategy"
     private     const val KEY_NULLDPI_WORKING = "null_dpi_working"
     const val KEY_XNP_SELECTED_CONFIG = "xnp_selected_config"
+    private const val KEY_CONNECTION_MODE = "connection_mode"
 
     const val LOOPBACK = "127.0.0.1"
     const val DEFAULT_SOCKS_PORT = 1080
@@ -242,6 +255,18 @@ object Prefs {
         get() = prefs().getString(KEY_XNP_SELECTED_CONFIG, "").orEmpty()
         set(value) {
             prefs().edit().putString(KEY_XNP_SELECTED_CONFIG, value).apply()
+        }
+
+    /**
+     * The hop combination picked on the home screen. DEFAULT for installs that
+     * predate the picker, so an upgrade keeps the behaviour it always had.
+     */
+    var connectionMode: ConnectionMode
+        get() = runCatching {
+            ConnectionMode.valueOf(prefs().getString(KEY_CONNECTION_MODE, null).orEmpty())
+        }.getOrDefault(ConnectionMode.DEFAULT)
+        set(value) {
+            prefs().edit().putString(KEY_CONNECTION_MODE, value.name).apply()
         }
 
     /** The server the user pinned for [coreId]; empty means Auto. */

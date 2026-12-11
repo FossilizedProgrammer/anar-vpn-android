@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.nulldpi.client.core.AppState
+import com.nulldpi.client.core.ConnectionMode
 import com.nulldpi.client.core.Prefs
 import com.nulldpi.client.Texts
 import com.nulldpi.client.service.ProxyService
@@ -122,9 +123,12 @@ class MainActivity : ComponentActivity() {
             stopSession()
             return
         }
-        // The Xray-via-NullDPI path needs a selected config. If none is chosen
-        // (or none exists yet), tell the user instead of dialling with nothing.
-        if (Prefs.xnpSelectedConfigKey.isBlank()) {
+        // The Xray paths need a selected config. Nulldpi-only reshapes the
+        // traffic on its own and ignores the configs entirely, so it is the
+        // one mode allowed through with nothing picked.
+        if (Prefs.connectionMode != ConnectionMode.NULLDPI_ONLY &&
+            Prefs.xnpSelectedConfigKey.isBlank()
+        ) {
             Toast.makeText(this, Texts.noConfigSelected, Toast.LENGTH_LONG).show()
             openXnp()
             return

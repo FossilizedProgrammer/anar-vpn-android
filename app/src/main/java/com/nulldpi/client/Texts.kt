@@ -2,6 +2,7 @@ package com.nulldpi.client
 
 import com.nulldpi.client.core.AppLanguage
 import com.nulldpi.client.core.AppState
+import com.nulldpi.client.core.ConnectionMode
 import com.nulldpi.client.core.Prefs
 
 object Texts {
@@ -89,8 +90,6 @@ object Texts {
         get() = p("Configs", "کانفیگ‌ها", "Конфиги", "Configuraciones")
     val xnpTestConfigs: String
         get() = p("Test configs", "تست کانفیگ‌ها", "Проверить конфиги", "Probar configuraciones")
-    val xnpRetestUsable: String
-        get() = p("Re-test usable", "تست دوبارهٔ سالم‌ها", "Перепроверить рабочие", "Reprobar funcionales")
     val xnpResults: String
         get() = p("Results", "نتایج", "Результаты", "Resultados")
     val xnpUsableConfigs: String
@@ -159,6 +158,31 @@ object Texts {
             "Конфиг не выбран. Сначала откройте «Конфиги» и введите или выберите конфиг.",
             "No hay ninguna configuración seleccionada. Ve a Configuraciones e introduce o selecciona una primero."
         )
+
+    // ── Connection mode picker (home screen) ──
+    val connectionModeTitle: String
+        get() = p("Connection mode", "حالت اتصال", "Режим подключения", "Modo de conexión", "连接模式")
+
+    fun connectionModeLabel(mode: ConnectionMode): String = when (mode) {
+        ConnectionMode.DEFAULT -> p("Default", "پیش‌فرض", "По умолчанию", "Predeterminado", "默认")
+        ConnectionMode.NULLDPI_ONLY -> p("Nulldpi only", "فقط nulldpi", "Только Nulldpi", "Solo Nulldpi", "仅 Nulldpi")
+        ConnectionMode.XRAY_ONLY -> p("Xray only", "فقط ایکس‌ری", "Только Xray", "Solo Xray", "仅 Xray")
+    }
+
+    val nullDpiOnlyWarningTitle: String
+        get() = connectionModeLabel(ConnectionMode.NULLDPI_ONLY)
+
+    val nullDpiOnlyWarningBody: String
+        get() = p(
+            "In this mode only nulldpi reshapes the traffic and the Xray configs are not used. Use it only where the domain (site name) is blocked but its IP is not, such as YouTube or Facebook. Where the IP is blocked too, such as Telegram, sites will not open in this mode.",
+            "در این حالت فقط nulldpi ترافیک را دست‌کاری می‌کند و از کانفیگ‌های ایکس‌ری استفاده نمی‌شود. این حالت فقط برای جاهایی است که دامنه (نام سایت) بلاک شده اما آی‌پی آن بلاک نشده، مثل یوتیوب و فیسبوک. جاهایی که آی‌پی هم بلاک شده، مثل تلگرام، در این حالت باز نمی‌شوند.",
+            "В этом режиме только Nulldpi изменяет трафик, а конфиги Xray не используются. Используйте его только там, где заблокирован домен (имя сайта), но не его IP, например YouTube и Facebook. Там, где заблокирован и IP, например Telegram, в этом режиме сайты не откроются.",
+            "En este modo solo Nulldpi modifica el tráfico y no se usan las configuraciones de Xray. Úsalo solo donde está bloqueado el dominio (nombre del sitio) pero no su IP, como YouTube o Facebook. Donde también está bloqueada la IP, como Telegram, los sitios no se abrirán en este modo.",
+            "此模式下仅 Nulldpi 处理流量，不使用 Xray 配置。仅当域名（网站名称）被拦截但 IP 未被拦截时使用，例如 YouTube 和 Facebook。若 IP 也被拦截（如 Telegram），此模式下将无法打开。"
+        )
+
+    val ok: String
+        get() = p("OK", "باشه", "ОК", "Aceptar", "确定")
 
     val languageLabel: String
         get() = p("Language", "زبان", "Язык", "Idioma")

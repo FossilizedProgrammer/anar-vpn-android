@@ -26,7 +26,21 @@ data class XnpConfig(
     val speedMbps: Double = 0.0,
     val targets: Map<String, Boolean> = emptyMap(),
     val source: String = ""
-)
+) {
+    /**
+     * The one fixed yardstick the config list colours by: at or above this
+     * measured download speed a config reads as fast. It is a constant, not
+     * derived from whatever the current batch happened to score, so the same
+     * speed means the same colour on every refresh, on every network.
+     */
+    val fast: Boolean
+        get() = speedMbps >= FAST_SPEED_MBPS
+
+    companion object {
+        /** Mbits/sec, as measured by the speed stage of `xnp test`. */
+        const val FAST_SPEED_MBPS = 5.0
+    }
+}
 
 data class XnpSubscription(
     val url: String,

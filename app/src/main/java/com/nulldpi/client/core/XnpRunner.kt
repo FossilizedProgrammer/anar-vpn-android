@@ -13,34 +13,7 @@ object XnpRunner {
 
     fun stateFile(context: Context): File {
         val dir = File(workDir(context), "config/xray-nulldpi").apply { mkdirs() }
-        val f = File(dir, "state.json")
-        ensureBundledState(context)
-        return f
-    }
-
-    /**
-     * On a fresh install the private work dir is empty, so the configs that ship
-     * with the APK (bundled as assets) are copied into place the first time they
-     * are needed. An existing file is never overwritten, so user changes survive.
-     */
-    fun ensureBundledState(context: Context) {
-        val dir = File(workDir(context), "config/xray-nulldpi").apply { mkdirs() }
-        val state = File(dir, "state.json")
-        if (!state.exists()) {
-            runCatching {
-                context.assets.open("xnp_state.json").use { input ->
-                    state.outputStream().use { out -> input.copyTo(out) }
-                }
-            }
-        }
-        val good = File(dir, "good.txt")
-        if (!good.exists()) {
-            runCatching {
-                context.assets.open("xnp_good.txt").use { input ->
-                    good.outputStream().use { out -> input.copyTo(out) }
-                }
-            }
-        }
+        return File(dir, "state.json")
     }
 
     fun goodFile(context: Context): File {

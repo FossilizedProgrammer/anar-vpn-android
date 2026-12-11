@@ -268,7 +268,9 @@ class TunnelVpnService : VpnService() {
             if (!reach.ok) {
                 AppState.log("tunnel is up but carries nothing: ${reach.detail}")
                 closeTunnel()
-                val badConfig = selected.id == "nulldpi" && Prefs.xnpSelectedConfigKey.isNotBlank()
+                val badConfig = selected.id == "nulldpi" &&
+                    Prefs.connectionMode == com.nulldpi.client.core.ConnectionMode.DEFAULT &&
+                    Prefs.xnpSelectedConfigKey.isNotBlank()
                 if (badConfig) {
                     main.post {
                         if (!stale(gen)) {
